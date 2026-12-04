@@ -1,32 +1,144 @@
 # moontv-config
 
-自动维护 MoonTVPlus 与 TVBox 的订阅配置。数据源为 [LunaTV-config](https://github.com/hafrey1/LunaTV-config) 与 [牛虎 tvbox](https://github.com/niubihu1/tvbox)，由 GitHub Actions 每 6 小时更新一次。
+自动维护两套影视聚合订阅：
+
+- **MoonTVPlus** → `config.txt`（Base58 编码，28 个源）
+- **TVBox** → `tvbox.json`（明文 JSON，195 个站，无直播）
+
+数据源为 [LunaTV-config](https://github.com/hafrey1/LunaTV-config) 与 [牛虎 tvbox](https://github.com/niubihu1/tvbox)，由 GitHub Actions 每 6 小时自动拉取、转换、提交。
+
+---
+
+## 为什么需要这个仓库
+
+TVBox 对采集源的 `key` 有字符限制：**含点号的 key（如 `iqiyizyapi.com`）会导致源加载失败**。而 LunaTV / 牛虎 的原始配置里，key 大多是域名格式，直接喂给 TVBox 会大面积失效。
+
+本仓库做两件事：
+
+1. 把 key 统一转成下划线格式（`iqiyizyapi_com`），TVBox 就能认了；
+2. 定时跟随上游更新源列表（剔除死链、补充新源），不用手动维护。
+
+---
 
 ## 产物与订阅地址
 
-| 文件 | 用途 | 订阅地址 |
-|------|------|----------|
+| 文件 | 用途 | 订阅地址（主用） |
+|------|------|------------------|
 | `config.txt` | MoonTVPlus 订阅（Base58，28 个源） | `https://raw.githubusercontent.com/ancore1986/moontv-config/main/config.txt` |
 | `tvbox.json` | TVBox 纯净点播（明文 JSON，195 个站，无直播） | `https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/tvbox.json` |
 
-备用线路（把域名换成 jsDelivr）：`https://cdn.jsdelivr.net/gh/ancore1986/moontv-config@main/<文件名>`
+**备用线路**（任选其一）：
+
+- jsDelivr：`https://cdn.jsdelivr.net/gh/ancore1986/moontv-config@main/<文件名>`
+- gh-proxy：`https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/<文件名>`
+- raw 直连：`https://raw.githubusercontent.com/ancore1986/moontv-config/main/<文件名>`（需能访问 GitHub）
+
+> **说明**
+> - MoonTVPlus 需要的是 **Base58 编码**的 `config.txt`；
+> - TVBox 需要的是**明文 JSON** 的 `tvbox.json`（由 TVBox 自行解析）。
+
+---
+
+## 工作原理
+
+```
+LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ──> MoonTVPlus
+牛虎 tvbox/1.json ─────────> convert_tvbox.py ──> tvbox.json ──> TVBox
+```
+
+两个脚本都只用标准库（`json` / `re` / `urllib`），GitHub Actions 的 `ubuntu-latest` 自带 Python 3，无需安装依赖。
+
+**convert.py**
+
+- 拉 `jin18.json`
+- 把 `api_site` 的 key 做 `[^A-Za-z0-9_-] -> _` 规范化
+- 输出 `config.json`（明文）和 `config.txt`（Base58）
+
+**convert_tvbox.py**
+
+- 拉牛虎 `1.json`（195 个站点，原始含 14 路直播）
+- 把 `lives` 置空（只保留点播）
+- 输出 `tvbox.json`
+
+---
 
 ## 文件说明
 
 | 文件 | 作用 |
 |------|------|
-| `convert.py` | 拉 LunaTV `jin18.json`，把域名 key 转为下划线格式，生成 `config.json` / `config.txt` |
-| `convert_tvbox.py` | 拉牛虎 `1.json`，清空 `lives`（直播），生成 `tvbox.json` |
-| `.last-run` | 每日心跳日期，防止仓库 60 天无活动被 GitHub 停用定时任务 |
+| `convert.py` | LunaTV → `config.json` / `config.txt` |
+| `convert_tvbox.py` | 牛虎 → `tvbox.json`（去直播） |
+| `.github/workflows/update-config.yml` | 定时任务定义（cron + 4 个步骤） |
+| `.last-run` | 每日心跳日期，防止 60 天无活动被 GitHub 停用定时任务 |
+| `config.json` / `config.txt` / `tvbox.json` | 自动生成的产物，**不要手改** |
 
-## 手动触发
+---
 
-仓库 → Actions → **Update MoonTVPlus Config** → Run workflow
+## 如何修改
+
+### 换数据源
+
+改对应脚本顶部的 `SOURCE`：
+
+- `convert.py` → `jin18.json` 可换成 `jingjian.json`（61 源）或 `LunaTV-config.json`（88 源）
+- `convert_tvbox.py` → 可换成牛虎的 `tv8.json`（多仓）或其他 TVBox 配置
+
+### 改更新频率
+
+改 `.github/workflows/update-config.yml` 里的 cron：
+
+```yaml
+- cron: '0 */6 * * *'    # 每 6 小时（当前）
+# - cron: '0 * * * *'     # 每小时
+# - cron: '0 3,17 * * *'  # 每天两次
+```
+
+### 加更多源
+
+在 `convert.py` 里追加一个源，拉下来后 merge 进 `api_site` 即可。注意只能合并 `type:1` 的 CMS 源，Spider 源（依赖 JAR）MoonTVPlus 不支持。
+
+---
+
+## 验证方法
+
+1. 打开 **Actions** → 最近一次运行，看是否 **Success**；
+2. 点 **Convert** 步骤，看到 `sources: 28` 说明转换成功；
+3. 浏览器直接打开产物地址：
+   - `config.json` 里 key 应为 `iqiyizyapi_com` 这种格式；
+   - `tvbox.json` 里 `lives` 应为 `[]`。
+
+---
+
+## 常见问题
+
+**Q：MoonTVPlus 拉取配置失败？**
+
+A：先确认服务器/软路由能访问订阅地址。`raw.githubusercontent.com` 和 `*.workers.dev` 在国内常被污染，优先用 jsDelivr 或 gh-proxy 线路。
+
+**Q：TVBox 加载后源全是空的、搜索无结果？**
+
+A：多半是 key 格式问题。检查 `tvbox.json` 里的 key 是否还带点号——带点号的 key 会被 TVBox 静默丢弃。
+
+**Q：Actions 突然不跑了？**
+
+A：GitHub 会在仓库 60 天无活动时停用定时任务。本仓库有每日心跳（`.last-run`），一般不会触发；万一被停，去 Actions 页面点一次 **Enable workflow**。
+
+**Q：想加 TVBox 的直播源？**
+
+A：把 `convert_tvbox.py` 里的 `data["lives"] = []` 删掉即可。牛虎的 `1.json` 自带 14 路直播，其中 5 路是本地飞羊（`127.0.0.1:35457`），需要安装飞羊服务才能用。
+
+---
 
 ## 更新节奏
 
-- 定时：每 6 小时（UTC 0/6/12/18 点，北京时间 8/14/20/次日 2 点）
-- 心跳：每天写一次 `.last-run`，保证仓库始终有活动
-- 只有内容变化时才产生 commit（无变化不提交）
+- **定时**：每 6 小时（UTC 0/6/12/18 点，即北京时间 08:00 / 14:00 / 20:00 / 次日 02:00）
+- **心跳**：每天写一次 `.last-run`，保证仓库始终有活动，不被 GitHub 停用
+- **提交策略**：只有产物内容变化时才 commit，避免大量空提交
 
-> ⚠️ 所有源均为第三方公开采集站，合法性、可用性不由本项目控制，仅供个人测试，请勿传播或商用。
+---
+
+## 免责声明
+
+- 本项目不制作、不存储任何音视频内容，仅对第三方公开接口做格式转换与聚合；
+- 所有源均为第三方采集站，合法性、可用性不由本项目控制；
+- 仅供个人技术研究与测试，请勿传播、商用或用于任何侵权用途。
