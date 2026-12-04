@@ -17,6 +17,14 @@ jobs:
       - name: Convert
         run: python3 convert.py
 
+      - name: Heartbeat
+        run: |
+          today=$(date -u +%Y-%m-%d)
+          if [ "$(cat .last-run 2>/dev/null)" != "$today" ]; then
+            echo "$today" > .last-run
+            git add .last-run
+          fi
+
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
