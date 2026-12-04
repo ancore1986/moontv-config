@@ -17,6 +17,9 @@ jobs:
       - name: Convert
         run: python3 convert.py
 
+      - name: Convert TVBox
+        run: python3 convert_tvbox.py
+
       - name: Heartbeat
         run: |
           today=$(date -u +%Y-%m-%d)
@@ -29,7 +32,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config.json config.txt
+          git add config.json config.txt tvbox.json
           if ! git diff --cached --quiet; then
             git commit -m "update config $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             git push
