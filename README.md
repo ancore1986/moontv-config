@@ -2,8 +2,8 @@
 
 自动维护两套影视聚合订阅：
 
-- **MoonTVPlus** → `config.txt`（Base58 编码，28 个源）
-- **TVBox** → `tvbox.json`（明文 JSON，195 个站，无直播）
+- **MoonTVPlus** → `config.txt`（Base58 编码）
+- **TVBox** → `tvbox.json`（明文 JSON，无直播）
 
 数据源为 [LunaTV-config](https://github.com/hafrey1/LunaTV-config) 与 [牛虎 tvbox](https://github.com/niubihu1/tvbox)，由 GitHub Actions 每 6 小时自动拉取、转换、提交。
 
@@ -11,7 +11,7 @@
 
 ## 为什么需要这个仓库
 
-TVBox 对采集源的 `key` 有字符限制：**含点号的 key（如 `iqiyizyapi.com`）会导致源加载失败**。而 LunaTV / 牛虎 的原始配置里，key 大多是域名格式，直接喂给 TVBox 会大面积失效。
+TVBox 对采集源的 `key` 有字符限制：**含点号的 key（如 `iqiyizyapi.com`）会导致源加载失败**。而LunaTV-config的原始配置里，key 大多是域名格式，直接喂给 TVBox 会大面积失效。
 
 本仓库做两件事：
 
@@ -24,8 +24,8 @@ TVBox 对采集源的 `key` 有字符限制：**含点号的 key（如 `iqiyizya
 
 | 文件 | 用途 | 订阅地址（主用） |
 |------|------|------------------|
-| `config.txt` | MoonTVPlus 订阅（Base58，28 个源） | `https://raw.githubusercontent.com/ancore1986/moontv-config/main/config.txt` |
-| `tvbox.json` | TVBox 纯净点播（明文 JSON，195 个站，无直播） | `https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/tvbox.json` |
+| `config.txt` | MoonTVPlus 订阅（Base58） | `https://raw.githubusercontent.com/ancore1986/moontv-config/main/config.txt` |
+| `tvbox.json` | TVBox 纯净点播（明文 JSON，无直播） | `https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/tvbox.json` |
 
 **备用线路**（任选其一）：
 
@@ -56,7 +56,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 
 **convert_tvbox.py**
 
-- 拉牛虎 `1.json`（195 个站点，原始含 14 路直播）
+- 拉牛虎 `1.json`（约195 个站点，原始含 14 路直播）
 - 把 `lives` 置空（只保留点播）
 - 输出 `tvbox.json`
 
