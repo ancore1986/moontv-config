@@ -5,7 +5,7 @@
 - **MoonTVPlus** → `config.txt`（Base58 编码）
 - **TVBox** → `tvbox.json`（明文 JSON，无直播）
 
-数据源为 [LunaTV-config](https://github.com/hafrey1/LunaTV-config) 与 [牛虎 tvbox](https://github.com/niubihu1/tvbox)，由 GitHub Actions 每 6 小时自动拉取、转换、提交。
+数据源为 [LunaTV-config](https://github.com/hafrey1/LunaTV-config) 与 [牛虎 tvbox](https://github.com/niubihu1/tvbox)，由 GitHub Actions 每天自动拉取、转换、提交。
 
 ---
 
@@ -51,13 +51,15 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 **convert.py**
 
 - 拉 `jin18.json`
-- 把 `api_site` 的 key 做 `[^A-Za-z0-9_-] -> _` 规范化
+- 把 `api_site` 的 key 做 `[^A-Za-z0-9_-] -> _` 规范化（点号转下划线，撞名加 `_1` 后缀）
+- 源数为 0、或不到上次产物的一半时拒绝写入
 - 输出 `config.json`（明文）和 `config.txt`（Base58）
 
 **convert_tvbox.py**
 
 - 拉牛虎 `1.json`（约195 个站点，原始含 14 路直播）
 - 把 `lives` 置空（只保留点播）
+- 站点数为 0、或不到上次产物的一半时拒绝写入
 - 输出 `tvbox.json`
 
 ---
@@ -88,9 +90,9 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 改 `.github/workflows/update-config.yml` 里的 cron：
 
 ```yaml
-- cron: '0 */6 * * *'    # 每 6 小时（当前）
-# - cron: '0 * * * *'     # 每小时
-# - cron: '0 3,17 * * *'  # 每天两次
+- cron: '0 3 * * *'      # 每天一次，UTC 03:00（当前）
+# - cron: '0 */12 * * *'  # 每 12 小时
+# - cron: '0 */6 * * *'   # 每 6 小时
 ```
 
 ### 加更多源
@@ -131,7 +133,7 @@ A：把 `convert_tvbox.py` 里的 `data["lives"] = []` 删掉即可。牛虎的 
 
 ## 更新节奏
 
-- **定时**：每 6 小时（UTC 0/6/12/18 点，即北京时间 08:00 / 14:00 / 20:00 / 次日 02:00）
+- **定时**：每天一次（UTC 03:00，即北京时间 11:00）。上游 LunaTV-config 本身就是每日更新，没必要更密
 - **心跳**：每天写一次 `.last-run`，保证仓库始终有活动，不被 GitHub 停用
 - **提交策略**：只有产物内容变化时才 commit，避免大量空提交
 
