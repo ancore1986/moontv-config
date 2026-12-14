@@ -4,6 +4,7 @@ import json, re, sys, urllib.request
 SOURCE = "https://raw.githubusercontent.com/hafrey1/LunaTV-config/refs/heads/main/jin18.json"
 ALPHA = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 MIN_SOURCES = 20  # 上游异常保护：低于这个数视为拉取失败，拒绝写入
+PROBE_TIMEOUT = 6  # 同名冲突时的探测超时（秒）
 
 
 def b58(b):
@@ -20,16 +21,41 @@ def b58(b):
     return s or '1'
 
 
+def is_alive(url):
+    """探测 CMS 源是否活：能返回合法 JSON 就算活（宽松判定，降低误杀）"""
+    if not url:
+        return False
+    for path in ('?ac=list', '?ac=videolist&pg=1'):
+        try:
+            req = urllib.request.Request(url + path, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=PROBE_TIMEOUT) as r:
+                json.loads(r.read(200000).decode('utf-8', 'replace'))
+            return True
+        except Exception:
+            continue
+    return False
+
+
 def normalize_keys(api):
-    """规范化 key，并保证互不冲撞（撞名会静默丢源，必须加后缀）"""
-    out = {}
+    """规范化 key。同名冲突时探测有效性，淘汰死源；全探不通则全部保留"""
+    groups = {}
     for k, v in api.items():
-        base = re.sub(r'[^A-Za-z0-9_-]', '_', k) or 's'  # 纯中文 key 会整条抹成下划线，兜底
-        nk, i = base, 1
-        while nk in out:
-            nk = f'{base}_{i}'
-            i += 1
-        out[nk] = v
+        nk = re.sub(r'[^A-Za-z0-9_-]', '_', k) or 's'
+        groups.setdefault(nk, []).append((k, v))
+
+    out = {}
+    for nk, items in groups.items():
+        if len(items) > 1:
+            probes = [(it, is_alive((it[1] or {}).get('api', ''))) for it in items]
+            alive = [it for it, ok in probes if ok]
+            dead_names = [it[0] for it, ok in probes if not ok]
+            if alive:
+                print(f'同名冲突 {nk}: 保留 {[a[0] for a in alive]}，淘汰 {dead_names}', file=sys.stderr)
+                items = alive
+            else:
+                print(f'同名冲突 {nk}: {len(items)} 个全部探测失败，全部保留（疑似网络问题）', file=sys.stderr)
+        for i, (_, v) in enumerate(items):
+            out[nk if i == 0 else f'{nk}_{i}'] = v
     return out
 
 
@@ -44,7 +70,6 @@ def main():
     if not isinstance(api, dict):
         sys.exit('上游缺少 api_site 字段，拒绝写入')
 
-    # 把 api_site 的 key 规范化为 TVBox 可用字符（域名 -> 下划线形式）
     data['api_site'] = normalize_keys(api)
     n = len(data['api_site'])
     if n < MIN_SOURCES:
