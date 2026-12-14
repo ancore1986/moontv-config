@@ -53,6 +53,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 - 拉 `jin18.json`
 - 把 `api_site` 的 key 做 `[^A-Za-z0-9_-] -> _` 规范化（先转小写，点号转下划线，撞名加 `_1` 后缀）
 - 源数为 0、或不到上次产物的一半时拒绝写入
+- 上游没有 `custom_category` 时补一份默认分类（电影 16 + 电视剧 10，见 `CATEGORIES` 常量）
 - 输出 `config.json`（明文）和 `config.txt`（Base58）
 
 **convert_tvbox.py**
