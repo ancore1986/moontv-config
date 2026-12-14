@@ -5,7 +5,8 @@ SOURCE = "https://raw.githubusercontent.com/niubihu1/tvbox/main/1.json"
 
 def main():
     req = urllib.request.Request(SOURCE, headers={"User-Agent": "Mozilla/5.0"})
-    data = json.loads(urllib.request.urlopen(req, timeout=30).read())
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.loads(r.read())
     sites = data.get('sites') if isinstance(data, dict) else None
     if not isinstance(sites, list) or not sites:
         sys.exit('上游缺少 sites 或为空，拒绝写入')

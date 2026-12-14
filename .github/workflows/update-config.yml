@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: update-config
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,9 +37,16 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add config.json config.txt tvbox.json
-          if ! git diff --cached --quiet; then
-            git commit -m "update config $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            git push
-          else
+          if git diff --cached --quiet; then
             echo "no changes"
+            exit 0
           fi
+          git commit -m "update config $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          ok=0
+          for i in 1 2 3; do
+            if git push; then ok=1; break; fi
+            echo "push 失败，第 $i 次重试"
+            sleep 5
+            git pull --rebase origin main || true
+          done
+          [ "$ok" = 1 ]

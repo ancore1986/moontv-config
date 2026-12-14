@@ -14,7 +14,8 @@ def b58(b):
 
 def main():
     req = urllib.request.Request(SOURCE, headers={"User-Agent": "Mozilla/5.0"})
-    data = json.loads(urllib.request.urlopen(req, timeout=30).read())
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.loads(r.read())
     api = data.get('api_site') if isinstance(data, dict) else None
     if not isinstance(api, dict):
         sys.exit('上游缺少 api_site，拒绝写入')
