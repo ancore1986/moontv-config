@@ -57,7 +57,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 
 **convert_tvbox.py**
 
-- 拉牛虎 `1.json`（197 个站点，原始含 14 路直播）
+- 拉牛虎 `1.json`（约 190–200 个站点，原始还带一份直播源列表）
 - 把 `lives` 置空（只保留点播）
 - 站点数为 0、或不到上次产物的一半时拒绝写入
 - 输出 `tvbox.json`
@@ -82,7 +82,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 
 改对应脚本顶部的 `SOURCE`：
 
-- `convert.py` → `jin18.json` 可换成 `jingjian.json`（47 源）或 `LunaTV-config.json`（69 源）
+- `convert.py` → `jin18.json` 可换成 `jingjian.json`（约 50 源）或 `LunaTV-config.json`（约 70 源）
 - `convert_tvbox.py` → 可换成牛虎的 `tv8.json`（多仓）或其他 TVBox 配置
 
 ### 改更新频率
@@ -104,7 +104,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 ## 验证方法
 
 1. 打开 **Actions** → 最近一次运行，看是否 **Success**；
-2. 点 **Convert** 步骤，看到 `sources: 28` 说明转换成功；
+2. 点 **Convert** 步骤，看到 `sources: <数字>`（当前 28）说明转换成功；
 3. 浏览器直接打开产物地址：
    - `config.json` 里 key 应为 `iqiyizyapi_com` 这种格式；
    - `tvbox.json` 里 `lives` 应为 `[]`。
@@ -131,7 +131,7 @@ A：地址不变，变的是文件内容——每天 UTC 03:00 重写产物。�
 
 **Q：想加 TVBox 的直播源？**
 
-A：把 `convert_tvbox.py` 里的 `data["lives"] = []` 删掉即可。牛虎的 `1.json` 自带 14 路直播，其中 5 路是本地飞羊（`127.0.0.1:35457`），需要安装飞羊服务才能用。
+A：把 `convert_tvbox.py` 里的 `data["lives"] = []` 删掉即可。牛虎的 `1.json` 直播列表里有 5 路是本地飞羊（`127.0.0.1:35457`），需要安装飞羊服务才能用。
 
 ---
 
