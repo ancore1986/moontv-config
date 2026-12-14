@@ -2,7 +2,7 @@ import json, sys, urllib.request
 
 # 牛虎 TVBox 单仓配置（GitHub Actions 在境外，直连 raw 最稳）
 SOURCE = "https://raw.githubusercontent.com/niubihu1/tvbox/main/1.json"
-MIN_SITES = 100  # 上游异常保护：低于这个数视为拉取失败，拒绝写入
+MIN_RATIO = 0.5  # 相对上次产物，站点数腰斩视为上游异常，拒绝写入
 
 
 def main():
@@ -15,15 +15,21 @@ def main():
     sites = data.get("sites")
     if not isinstance(sites, list):
         sys.exit("上游缺少 sites 字段，拒绝写入")
-    if len(sites) < MIN_SITES:
-        sys.exit(f"上游异常：只拿到 {len(sites)} 个站（阈值 {MIN_SITES}），拒绝写入")
+
+    n = len(sites)
+    try:
+        prev = len(json.load(open("tvbox.json", encoding="utf-8")).get("sites") or [])
+    except Exception:
+        prev = 0
+    if n == 0 or (prev and n < prev * MIN_RATIO):
+        sys.exit(f"上游异常：站点数 {prev} -> {n}，拒绝写入")
 
     # 清空直播，只保留点播
     data["lives"] = []
 
     txt = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     open("tvbox.json", "w", encoding="utf-8").write(txt)
-    print("sites:", len(sites), "| lives cleared")
+    print("sites:", n, "| lives cleared")
 
 
 if __name__ == "__main__":
