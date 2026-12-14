@@ -51,13 +51,13 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 **convert.py**
 
 - 拉 `jin18.json`
-- 把 `api_site` 的 key 做 `[^A-Za-z0-9_-] -> _` 规范化（点号转下划线，撞名加 `_1` 后缀）
+- 把 `api_site` 的 key 做 `[^A-Za-z0-9_-] -> _` 规范化（先转小写，点号转下划线，撞名加 `_1` 后缀）
 - 源数为 0、或不到上次产物的一半时拒绝写入
 - 输出 `config.json`（明文）和 `config.txt`（Base58）
 
 **convert_tvbox.py**
 
-- 拉牛虎 `1.json`（约195 个站点，原始含 14 路直播）
+- 拉牛虎 `1.json`（197 个站点，原始含 14 路直播）
 - 把 `lives` 置空（只保留点播）
 - 站点数为 0、或不到上次产物的一半时拒绝写入
 - 输出 `tvbox.json`
@@ -82,7 +82,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 
 改对应脚本顶部的 `SOURCE`：
 
-- `convert.py` → `jin18.json` 可换成 `jingjian.json`（61 源）或 `LunaTV-config.json`（88 源）
+- `convert.py` → `jin18.json` 可换成 `jingjian.json`（47 源）或 `LunaTV-config.json`（69 源）
 - `convert_tvbox.py` → 可换成牛虎的 `tv8.json`（多仓）或其他 TVBox 配置
 
 ### 改更新频率
@@ -115,7 +115,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 
 **Q：MoonTVPlus 拉取配置失败？**
 
-A：先确认服务器/软路由能访问订阅地址。`raw.githubusercontent.com` 和 `*.workers.dev` 在国内常被污染，优先用 jsDelivr 或 gh-proxy 线路。
+A：先确认服务器/软路由能访问订阅地址。`raw.githubusercontent.com` 和 `*.workers.dev` 在国内常被污染，优先用 jsDelivr 或 gh-proxy 线路。另外「拉取配置代理」若填了 `127.0.0.1:7890` 这类地址，从路由器/服务器视角可能不可达，先清空试试。
 
 **Q：TVBox 加载后源全是空的、搜索无结果？**
 
@@ -124,6 +124,10 @@ A：多半是 key 格式问题。检查 `tvbox.json` 里的 key 是否还带点�
 **Q：Actions 突然不跑了？**
 
 A：GitHub 会在仓库 60 天无活动时停用定时任务。本仓库有每日心跳（`.last-run`），一般不会触发；万一被停，去 Actions 页面点一次 **Enable workflow**。
+
+**Q：订阅地址固定，内容会自己更新吗？客户端每次打开都会重新拉吗？**
+
+A：地址不变，变的是文件内容——每天 UTC 03:00 重写产物。客户端：FongMi / 蜂蜜版每次冷启动（进程被杀后打开）会重新请求订阅地址，从后台切回不刷新；TVBoxOSC 默认每次进入首页重新拉取。只想离线用可把 `tvbox.json` 下到本地用 `file://` 路径，但那样不会自动更新。
 
 **Q：想加 TVBox 的直播源？**
 
