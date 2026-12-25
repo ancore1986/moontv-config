@@ -27,11 +27,13 @@ TVBox 对采集源的 `key` 有字符限制：**含点号的 key（如 `iqiyizya
 | `config.txt` | MoonTVPlus 订阅（Base58） | `https://raw.githubusercontent.com/ancore1986/moontv-config/main/config.txt` |
 | `tvbox.json` | TVBox（明文 JSON，点播 + 1 路内网 IPTV 直播） | `https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/tvbox.json` |
 
-**备用线路**（任选其一）：
+**备用线路**（任选其一，同一文件换条线路拉到的内容完全相同）：
 
-- jsDelivr：`https://cdn.jsdelivr.net/gh/ancore1986/moontv-config@main/<文件名>`
-- gh-proxy：`https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/<文件名>`
-- raw 直连：`https://raw.githubusercontent.com/ancore1986/moontv-config/main/<文件名>`（需能访问 GitHub）
+| 线路 | `config.txt`（MoonTVPlus） | `tvbox.json`（TVBox） |
+|------|---------------------------|----------------------|
+| jsDelivr | `https://cdn.jsdelivr.net/gh/ancore1986/moontv-config@main/config.txt` | `https://cdn.jsdelivr.net/gh/ancore1986/moontv-config@main/tvbox.json` |
+| gh-proxy | `https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/config.txt` | `https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/tvbox.json` |
+| raw 直连（需能访问 GitHub） | `https://raw.githubusercontent.com/ancore1986/moontv-config/main/config.txt` | `https://raw.githubusercontent.com/ancore1986/moontv-config/main/tvbox.json` |
 
 > **说明**
 > - MoonTVPlus 需要的是 **Base58 编码**的 `config.txt`；
