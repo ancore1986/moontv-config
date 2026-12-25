@@ -1,6 +1,9 @@
 import json, sys, urllib.request
 
 SOURCE = "https://raw.githubusercontent.com/niubihu1/tvbox/main/1.json"
+# 直播订阅：家里内网的 IPTV（外网/别人用不了）；不要直播就改成 []
+LIVE = [{"name": "IPTV", "type": 0, "url": "http://192.168.100.1:1905/interface.m3u",
+         "epg": "http://192.168.100.1:1905/playback.xml", "logo": ""}]
 
 
 def main():
@@ -18,10 +21,10 @@ def main():
     if prev and len(sites) * 2 < prev:
         sys.exit(f'上游异常：站点数 {prev} -> {len(sites)}，拒绝写入')
 
-    data['lives'] = []
+    data['lives'] = LIVE
     txt = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     open('tvbox.json', 'w', encoding='utf-8').write(txt)
-    print('sites:', len(sites))
+    print('sites:', len(sites), '| lives:', len(LIVE))
 
 
 if __name__ == '__main__':

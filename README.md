@@ -3,7 +3,7 @@
 自动维护两套影视聚合订阅：
 
 - **MoonTVPlus** → `config.txt`（Base58 编码）
-- **TVBox** → `tvbox.json`（明文 JSON，无直播）
+- **TVBox** → `tvbox.json`（明文 JSON，点播 + 1 路内网 IPTV 直播）
 
 数据源为 [LunaTV-config](https://github.com/hafrey1/LunaTV-config) 与 [牛虎 tvbox](https://github.com/niubihu1/tvbox)，由 GitHub Actions 每天自动拉取、转换、提交。
 
@@ -25,7 +25,7 @@ TVBox 对采集源的 `key` 有字符限制：**含点号的 key（如 `iqiyizya
 | 文件 | 用途 | 订阅地址（主用） |
 |------|------|------------------|
 | `config.txt` | MoonTVPlus 订阅（Base58） | `https://raw.githubusercontent.com/ancore1986/moontv-config/main/config.txt` |
-| `tvbox.json` | TVBox 纯净点播（明文 JSON，无直播） | `https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/tvbox.json` |
+| `tvbox.json` | TVBox（明文 JSON，点播 + 1 路内网 IPTV 直播） | `https://gh-proxy.org/https://raw.githubusercontent.com/ancore1986/moontv-config/main/tvbox.json` |
 
 **备用线路**（任选其一）：
 
@@ -59,7 +59,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 **convert_tvbox.py**
 
 - 拉牛虎 `1.json`（约 190–200 个站点，原始还带一份直播源列表）
-- 把 `lives` 置空（只保留点播）
+- 把 `lives` 换成自己的直播订阅（`LIVE` 常量，默认 1 路内网 IPTV）
 - 站点数为 0、或不到上次产物的一半时拒绝写入
 - 输出 `tvbox.json`
 
@@ -70,7 +70,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 | 文件 | 作用 |
 |------|------|
 | `convert.py` | LunaTV → `config.json` / `config.txt` |
-| `convert_tvbox.py` | 牛虎 → `tvbox.json`（去直播） |
+| `convert_tvbox.py` | 牛虎 → `tvbox.json`（点播 + 直播） |
 | `.github/workflows/update-config.yml` | 定时任务定义（cron + 4 个步骤） |
 | `.last-run` | 每日心跳日期，防止 60 天无活动被 GitHub 停用定时任务 |
 | `config.json` / `config.txt` / `tvbox.json` | 自动生成的产物，**不要手改** |
@@ -108,7 +108,7 @@ LunaTV-config/jin18.json ──> convert.py ──> config.json + config.txt ─
 2. 点 **Convert** 步骤，看到 `sources: <数字>`（当前 28）说明转换成功；
 3. 浏览器直接打开产物地址：
    - `config.json` 里 key 应为 `iqiyizyapi_com` 这种格式；
-   - `tvbox.json` 里 `lives` 应为 `[]`。
+   - `tvbox.json` 里 `lives` 应为 1 路 IPTV（不想要直播就把 `LIVE` 改成 `[]`）。
 
 ---
 
@@ -130,9 +130,9 @@ A：GitHub 会在仓库 60 天无活动时停用定时任务。本仓库有每�
 
 A：地址不变，变的是文件内容——每天 UTC 03:00 重写产物。客户端：FongMi / 蜂蜜版每次冷启动（进程被杀后打开）会重新请求订阅地址，从后台切回不刷新；TVBoxOSC 默认每次进入首页重新拉取。只想离线用可把 `tvbox.json` 下到本地用 `file://` 路径，但那样不会自动更新。
 
-**Q：想加 TVBox 的直播源？**
+**Q：TVBox 的直播源在哪改？**
 
-A：把 `convert_tvbox.py` 里的 `data["lives"] = []` 删掉即可。牛虎的 `1.json` 直播列表里有 5 路是本地飞羊（`127.0.0.1:35457`），需要安装飞羊服务才能用。
+A：`convert_tvbox.py` 顶部的 `LIVE` 常量。默认是家里内网的 IPTV（`http://192.168.100.1:1905/interface.m3u`，EPG 为同端口的 `playback.xml`），外网/别人访问不到；要换就改里面的 `url` 和 `epg`，不要直播把 `LIVE` 设为 `[]`。上游牛虎 `1.json` 自带的 14 路直播没有保留（其中 5 路是 `127.0.0.1:35457` 本地飞羊，要装飞羊服务）。
 
 ---
 
